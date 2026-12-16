@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Browser built-in model** option: runs jobs on the browser's own model through the Prompt API (`LanguageModel`: Gemini Nano in Chrome, Aion Instruct in Edge), with no WebGPU or WebLLM download. The settings page shows whether the browser has it and offers a Download button. `max_tokens` and stop sequences are emulated by cutting off the streamed reply, and `temperature` maps to the nearest `samplingMode`.
+
 ### Fixed
 - The provider now reports itself as configured only while a worker has the selected model loaded and has checked in recently. Before, it always reported configured, so the AI Client could pick it with no worker connected and then fail instead of falling back to another provider. The `ai_provider_webllm_available` filter still overrides the result.
 - A job that waited more than 30 seconds to be claimed could fail with "disconnected" even though the worker was alive, because the wait loop read the worker heartbeat through the options cache and never saw updates. The heartbeat is now read straight from the database.

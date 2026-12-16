@@ -51,6 +51,18 @@ WebLLM is a **client-side** provider, which makes it different from cloud provid
 - Actual inference runs in the browser through WebLLM's WebGPU runtime (see `assets/js`).
 - The provider declares an `api_key` auth method only because core's Connectors screen surfaces credential-based connectors. The key is hardcoded to a sentinel (`not-needed`), so users are never asked for one.
 
+### The browser's built-in model
+
+Instead of a WebLLM model you can pick **Browser built-in model** at the top of the model list. Jobs then run on the language model that ships with the browser, through the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (`LanguageModel`): Gemini Nano in desktop Chrome, and Aion Instruct in Edge (a developer preview behind a flag). It needs no WebGPU and nothing is downloaded from WebLLM's CDN; the browser manages the model. If the browser has not downloaded it yet, the settings page shows a **Download** button (the Prompt API only starts a download from a click).
+
+The Prompt API is more limited than WebLLM's OpenAI-compatible API, so the engine fills the gaps:
+
+- `max_tokens` and stop sequences are enforced by streaming the reply and cutting it off (token counts are estimated at about four characters per token).
+- `temperature` is mapped to the closest `samplingMode`, because web pages cannot set it directly. `top_p` is not supported.
+- JSON output uses the Prompt API's `responseConstraint` with your schema.
+
+Safari and Firefox do not offer a built-in model to web pages.
+
 <details>
 <summary><strong>Optional: server-side generation via the browser bridge</strong></summary>
 

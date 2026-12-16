@@ -27,6 +27,15 @@ class WorkerController
     public const HANDLE         = 'ai-provider-webllm-worker';
 
     /**
+     * Script handle for the browser built-in model engine.
+     *
+     * @since 0.2.0
+     *
+     * @var string
+     */
+    public const BUILTIN_HANDLE = 'ai-provider-webllm-builtin-engine';
+
+    /**
      * Registers hooks.
      *
      * @since 0.3.0
@@ -59,6 +68,28 @@ class WorkerController
      *
      * @return void
      */
+    /**
+     * Registers the built-in model engine script, shared by the worker and the settings page.
+     *
+     * @since 0.2.0
+     *
+     * @return void
+     */
+    public static function registerBuiltinEngine(): void
+    {
+        if (wp_script_is(self::BUILTIN_HANDLE, 'registered')) {
+            return;
+        }
+
+        wp_register_script(
+            self::BUILTIN_HANDLE,
+            plugins_url('assets/js/builtin-engine.js', dirname(__DIR__, 2) . '/plugin.php'),
+            [],
+            '0.2.0',
+            true
+        );
+    }
+
     public static function enqueue(): void
     {
         if (!self::isEnabled() || !current_user_can(RestController::capability())) {
@@ -67,10 +98,12 @@ class WorkerController
 
         $mainFile = dirname(__DIR__, 2) . '/plugin.php';
 
+        self::registerBuiltinEngine();
+
         wp_enqueue_script(
             self::HANDLE,
             plugins_url('assets/js/webllm-worker.js', $mainFile),
-            ['wp-i18n'],
+            ['wp-i18n', self::BUILTIN_HANDLE],
             '0.1.0',
             true
         );

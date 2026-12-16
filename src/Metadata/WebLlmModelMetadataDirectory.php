@@ -76,15 +76,24 @@ class WebLlmModelMetadataDirectory implements ModelMetadataDirectoryInterface
      */
     private function build(string $modelId): ModelMetadata
     {
+        $isBuiltin = ModelCatalog::isBuiltin($modelId);
+
+        $name = $modelId;
+        if ($isBuiltin) {
+            $name = function_exists('__')
+                ? __('Browser built-in model', 'ai-provider-for-webllm')
+                : 'Browser built-in model';
+        }
+
         return new ModelMetadata(
             $modelId,
             // PHP does not know WebLLM's display names; the ID is descriptive enough.
-            $modelId,
+            $name,
             [
                 CapabilityEnum::textGeneration(),
                 CapabilityEnum::chatHistory(),
             ],
-            $this->supportedOptions()
+            $this->supportedOptions($isBuiltin)
         );
     }
 
@@ -97,11 +106,12 @@ class WebLlmModelMetadataDirectory implements ModelMetadataDirectoryInterface
      *
      * @since 0.1.0
      *
+     * @param bool $isBuiltin Whether the options are for the browser built-in model.
      * @return list<SupportedOption> The supported options.
      */
-    private function supportedOptions(): array
+    private function supportedOptions(bool $isBuiltin = false): array
     {
-        return [
+        $options = [
             new SupportedOption(OptionEnum::systemInstruction()),
             new SupportedOption(OptionEnum::maxTokens()),
             new SupportedOption(OptionEnum::temperature()),
@@ -113,5 +123,19 @@ class WebLlmModelMetadataDirectory implements ModelMetadataDirectoryInterface
             new SupportedOption(OptionEnum::inputModalities(), [[ModalityEnum::text()]]),
             new SupportedOption(OptionEnum::outputModalities(), [[ModalityEnum::text()]]),
         ];
+
+        if ($isBuiltin) {
+            // The Prompt API has no top_p control on web pages.
+            $options = array_values(
+                array_filter(
+                    $options,
+                    static function (SupportedOption $option): bool {
+                        return !$option->getName()->equals(OptionEnum::topP());
+                    }
+                )
+            );
+        }
+
+        return $options;
     }
 }
