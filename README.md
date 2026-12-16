@@ -89,6 +89,21 @@ add_filter( 'ai_provider_webllm_timeout', fn() => 60 );
 
 </details>
 
+## Running in WordPress Playground
+
+In [WordPress Playground](https://wordpress.org/playground/), PHP runs in the browser, so it can hand a job to JavaScript directly: php-wasm's `post_message_to_js()` sends a message and waits for the reply. The plugin uses this whenever a page that embeds Playground answers its messages, with no worker tab, jobs table or polling.
+
+`playground/index.html` is such a page. It boots Playground, installs the plugin, and runs the model itself: the browser's built-in model, or a WebLLM model over WebGPU. It has to be the host page that runs the model, because PHP runs in a Web Worker and, on playground.wordpress.net, WordPress's pages load from a separate origin that the Prompt API is not delegated to.
+
+Serve the repository root over HTTP (localhost works) and open the page:
+
+```bash
+python3 -m http.server 8765
+# http://localhost:8765/playground/index.html
+```
+
+URL parameters: `model` (default `browser-builtin`), `plugin-zip` (a zip to install, fetched by the page), or `repo` and `ref` (a git repository and branch to install from; default this repository's `main`). The **Run through PHP** button sends a prompt through `wp_ai_client_prompt()` in Playground's PHP, which calls back into the page.
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, coding standards, and the pull request process. By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md).

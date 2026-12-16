@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WordPress\WebLlmAiProvider\Worker;
 
+use WordPress\WebLlmAiProvider\Bridge\PlaygroundBridge;
 use WordPress\WebLlmAiProvider\Bridge\RestController;
 use WordPress\WebLlmAiProvider\Models\ModelCatalog;
 
@@ -93,6 +94,12 @@ class WorkerController
     public static function enqueue(): void
     {
         if (!self::isEnabled() || !current_user_can(RestController::capability())) {
+            return;
+        }
+
+        // In WordPress Playground with a listening host page, the host runs the
+        // model and answers PHP directly, so a worker tab would only compete.
+        if (null !== PlaygroundBridge::hostInfo()) {
             return;
         }
 

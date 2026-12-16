@@ -16,6 +16,7 @@ use WordPress\AiClient\Results\DTO\Candidate;
 use WordPress\AiClient\Results\DTO\GenerativeAiResult;
 use WordPress\AiClient\Results\DTO\TokenUsage;
 use WordPress\AiClient\Results\Enums\FinishReasonEnum;
+use WordPress\WebLlmAiProvider\Bridge\PlaygroundBridge;
 use WordPress\WebLlmAiProvider\Bridge\WebLlmBridge;
 
 /**
@@ -129,7 +130,10 @@ class WebLlmTextGenerationModel implements ModelInterface, TextGenerationModelIn
          */
         $timeout = (int) apply_filters('ai_provider_webllm_timeout', 120);
 
-        $completion = WebLlmBridge::run($payload, $timeout);
+        // In WordPress Playground, the host page can answer synchronously.
+        $completion = PlaygroundBridge::canRun($this->metadata->getId())
+            ? PlaygroundBridge::run($payload)
+            : WebLlmBridge::run($payload, $timeout);
 
         return $this->parseCompletion($completion);
     }
