@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace WordPress\WebLlmAiProvider\Provider;
 
 use WordPress\AiClient\Providers\Contracts\ProviderAvailabilityInterface;
+use WordPress\WebLlmAiProvider\Bridge\WebLlmBridge;
+use WordPress\WebLlmAiProvider\Models\ModelCatalog;
 
 /**
  * Availability check for the WebLLM provider.
  *
  * For cloud providers "configured" means a valid API key. WebLLM has no
- * credentials, and whether inference can actually run depends on the visitor's
- * browser (WebGPU support, available memory) — something PHP cannot determine.
+ * credentials; what it needs is a browser that can run the model. From PHP,
+ * the only way to reach one is the worker bridge, so the provider counts as
+ * configured only while a worker tab has the selected model loaded and has
+ * checked in recently.
  *
- * So this reports the provider as configured by default: it is always available
- * to be *selected*, and real capability is negotiated client-side by the
- * browser runtime before any model is loaded. Sites can still gate the provider
- * off via the `ai_provider_webllm_available` filter.
+ * Reporting it as configured without a worker made the AI Client pick it and
+ * then fail (or block until the timeout), instead of falling back to another
+ * configured provider. Sites can still override the result with the
+ * `ai_provider_webllm_available` filter.
  *
  * @since 0.1.0
  */
@@ -29,19 +33,20 @@ class WebLlmProviderAvailability implements ProviderAvailabilityInterface
      */
     public function isConfigured(): bool
     {
-        $available = true;
+        $available = function_exists('get_option')
+            && WebLlmBridge::workerAvailable(ModelCatalog::selectedId());
 
         if (function_exists('apply_filters')) {
             /**
              * Filters whether the WebLLM provider is available.
              *
-             * Note this is a server-side switch only. Actual WebGPU capability is
-             * detected in the browser; this filter lets a site disable the
-             * provider entirely regardless of client support.
+             * By default this is true only while a worker tab has the selected
+             * model loaded and has checked in recently.
              *
              * @since 0.1.0
+             * @since 0.2.0 Defaults to whether a ready worker is connected, instead of true.
              *
-             * @param bool $available Whether the provider is available. Default true.
+             * @param bool $available Whether the provider is available.
              */
             $available = (bool) apply_filters('ai_provider_webllm_available', $available);
         }

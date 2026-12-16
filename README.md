@@ -60,13 +60,16 @@ PHP cannot push work to a browser, so the plugin ships an opt-in bridge for PHP-
 2. Keep a wp-admin tab open. It downloads the selected model (once, then cached) and polls for jobs.
 3. When PHP requests a generation, the job is queued in a database table; the worker tab claims it, runs the model, and posts the result back over REST.
 
-This only works while a worker tab with the model loaded is connected. There is **no headless path** — cron and WP-CLI have no browser, so server-initiated generation fails loudly when no worker is available. PHP also blocks while waiting for the browser to answer (up to the timeout), so prefer browser-initiated use where you can.
+This only works while a worker tab with the model loaded is connected. The provider reports itself as configured only while such a worker has checked in recently, so without one the AI Client falls back to another configured provider instead of choosing WebLLM. There is **no headless path**: cron and WP-CLI have no browser, so when WebLLM is the only provider, server-initiated generation fails loudly if no worker is available. PHP also blocks while waiting for the browser to answer (up to the timeout), so prefer browser-initiated use where you can.
 
 Two filters tune the bridge:
 
 ```php
 // Capability required to operate the worker. Default: manage_options.
 add_filter( 'ai_provider_webllm_worker_capability', fn() => 'edit_posts' );
+
+// Force the provider on or off. Default: true only while a ready worker is connected.
+add_filter( 'ai_provider_webllm_available', '__return_false' );
 
 // Seconds PHP waits for a worker result before timing out. Default: 120.
 add_filter( 'ai_provider_webllm_timeout', fn() => 60 );

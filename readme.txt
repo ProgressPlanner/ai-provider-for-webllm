@@ -32,6 +32,7 @@ These are inherent to running a model in the browser; read them before relying o
 
 == Filters ==
 
+* `ai_provider_webllm_available` — whether the provider counts as configured. Default: true only while a ready worker has the selected model loaded.
 * `ai_provider_webllm_timeout` — seconds PHP waits for a worker result. Default 120.
 * `ai_provider_webllm_worker_capability` — capability required to operate the worker. Default `manage_options`.
 

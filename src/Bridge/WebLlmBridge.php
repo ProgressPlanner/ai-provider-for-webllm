@@ -143,7 +143,7 @@ class WebLlmBridge
      */
     public static function workerAvailable(string $model = ''): bool
     {
-        $worker = get_option(self::WORKER_OPTION);
+        $worker = self::readWorkerState();
 
         $available = is_array($worker)
             && !empty($worker['ready'])
@@ -158,6 +158,34 @@ class WebLlmBridge
         }
 
         return isset($worker['model']) && (string) $worker['model'] === $model;
+    }
+
+    /**
+     * Reads the worker heartbeat straight from the database.
+     *
+     * The heartbeat is written by the worker's own REST requests, while
+     * run() checks it repeatedly from inside one long-running request.
+     * get_option() would keep answering from the copy (or the "notoptions"
+     * miss) cached by the first read, so a live worker would look stale once
+     * WORKER_TTL had passed. Reading the row directly sees every update.
+     *
+     * @since 0.2.0
+     *
+     * @return mixed The stored heartbeat, or null if there is none.
+     */
+    private static function readWorkerState()
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Must bypass the options cache; see above.
+        $value = $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+                self::WORKER_OPTION
+            )
+        );
+
+        return null === $value ? null : maybe_unserialize($value);
     }
 
     /**
