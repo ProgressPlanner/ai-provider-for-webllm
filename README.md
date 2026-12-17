@@ -7,12 +7,17 @@
 [![Requires PHP](https://img.shields.io/badge/PHP-7.4%2B-8892bf.svg)](plugin.php)
 [![Requires WordPress](https://img.shields.io/badge/WordPress-7.0%2B-21759b.svg)](plugin.php)
 
-AI Provider for WebLLM registers [WebLLM](https://github.com/mlc-ai/web-llm) as a **client-side** provider for the [WordPress AI Client](https://github.com/WordPress/php-ai-client). The model runs in the visitor's browser via WebGPU, so text generation is private by default and costs nothing per request — there is no server or third-party API in the loop.
+[![Try it on WordPress Playground](https://img.shields.io/badge/Try_it_on-WordPress_Playground-3858e9?style=for-the-badge&logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/ProgressPlanner/ai-provider-for-webllm/main/playground/blueprint.json)
+
+The button opens a throwaway WordPress with the plugin active, so you can look around the settings. To generate text in Playground, use the [host page](#running-in-wordpress-playground).
+
+AI Provider for WebLLM registers [WebLLM](https://github.com/mlc-ai/web-llm) as a **client-side** provider for the [WordPress AI Client](https://github.com/WordPress/php-ai-client). The model runs in the visitor's browser, either a WebLLM model via WebGPU or [the browser's own built-in model](#the-browsers-built-in-model), so text generation is private by default and costs nothing per request — there is no server or third-party API in the loop.
 
 ## Why use it
 
-- **No API key, no bill.** Inference happens on the user's GPU. Nothing is sent to a cloud provider.
+- **No API key, no bill.** Inference happens on the user's own device. Nothing is sent to a cloud provider.
 - **Private by design.** Prompts and completions never leave the browser.
+- **Works with the browser's built-in model.** Use Gemini Nano in desktop Chrome, with no WebGPU and no WebLLM download.
 - **A real AI Client provider.** It shows up in **Settings → AI** (Connectors) like any other provider, so existing AI Client code can target it.
 - **Optional server-side bridge.** An open wp-admin tab can act as a worker, letting PHP-initiated generation run in that browser.
 
@@ -21,8 +26,9 @@ AI Provider for WebLLM registers [WebLLM](https://github.com/mlc-ai/web-llm) as 
 - WordPress 7.0 or newer (the AI Client ships with WordPress 7.0)
 - PHP 7.4 or newer
 - The **WordPress AI Client** (`WordPress\AiClient`) must be available — it ships with WordPress 7.0. Without it the provider registers nothing and stays dormant.
-- A browser with **WebGPU** support (recent Chrome is the most reliable) for the actual inference.
-- A **secure context** — the site must be served over HTTPS or `localhost`. Browsers disable WebGPU on plain-HTTP origins.
+- For WebLLM models: a browser with **WebGPU** support (recent Chrome is the most reliable).
+- For the browser's built-in model: desktop Chrome, or Edge with the Prompt API flag on. WebGPU is not needed.
+- A **secure context** — the site must be served over HTTPS or `localhost`. Browsers disable both WebGPU and the Prompt API on plain-HTTP origins.
 
 ## Installation
 
@@ -38,8 +44,8 @@ git clone https://github.com/ProgressPlanner/ai-provider-for-webllm.git
 ## Quick start
 
 1. Go to **Settings → WebLLM**.
-2. Pick a model. The list loads live from WebLLM's own catalogue, ordered by size — smaller models download faster and use less memory.
-3. Save. The first generation downloads the model once and caches it in the browser.
+2. Pick a model. **Browser built-in model** is listed first. The rest of the list loads live from WebLLM's own catalogue, ordered by size — smaller models download faster and use less memory.
+3. Save. The first generation with a WebLLM model downloads it once and caches it in the browser. If the built-in model still needs downloading, use the **Download** button on the settings page.
 
 That's it. Anywhere the AI Client is used in the browser, WebLLM is now a selectable provider.
 
@@ -48,7 +54,7 @@ That's it. Anywhere the AI Client is used in the browser, WebLLM is now a select
 WebLLM is a **client-side** provider, which makes it different from cloud providers:
 
 - The PHP classes here only **describe** the provider and its models so the AI Client and the **Settings → AI** Connectors screen recognise it. They never call an API.
-- Actual inference runs in the browser through WebLLM's WebGPU runtime (see `assets/js`).
+- Actual inference runs in the browser, through WebLLM's WebGPU runtime or the browser's Prompt API (see `assets/js`).
 - The provider declares an `api_key` auth method only because core's Connectors screen surfaces credential-based connectors. The key is hardcoded to a sentinel (`not-needed`), so users are never asked for one.
 
 ### The browser's built-in model

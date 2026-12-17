@@ -8,13 +8,13 @@ Stable tag: 0.1.0
 License: GPL-2.0-or-later
 License URI: https://spdx.org/licenses/GPL-2.0-or-later.html
 
-Registers an in-browser WebLLM model as an AI Provider for the WordPress AI Client. Inference runs in the browser via WebGPU — no API keys, no cost, nothing leaves the device.
+Run AI models in the browser as a provider for the WordPress AI Client: a WebLLM model or the browser's built-in one. No API key, no cost.
 
 == Description ==
 
-WebLLM runs a large language model entirely in the visitor's browser using WebGPU. This plugin exposes it as a provider for the WordPress 7.0 AI Client, so any feature built on the AI Client can use a local, private, no-cost model.
+WebLLM runs a large language model entirely in the visitor's browser using WebGPU. This plugin exposes it as a provider for the WordPress 7.0 AI Client, so any feature built on the AI Client can use a local, private, no-cost model. It can also use the model built into the browser, such as Gemini Nano in desktop Chrome, which needs no WebGPU.
 
-Pick a model under **Settings → WebLLM**. The model list is read live from WebLLM's own catalogue; the chosen model is downloaded once and cached in the browser.
+Pick a model under **Settings → WebLLM**. The browser's built-in model is listed first; the rest of the list is read live from WebLLM's own catalogue. A WebLLM model is downloaded once and cached in the browser.
 
 = How it is used =
 
@@ -28,7 +28,8 @@ These are inherent to running a model in the browser; read them before relying o
 * **No headless path.** WP-CLI and cron have no browser, so they cannot use this provider. Use a cloud/server provider for headless work.
 * **PHP-initiated generation blocks a PHP process while it waits** for the browser to answer (up to the `ai_provider_webllm_timeout` seconds, default 120). On hosts with a small PHP worker pool, many concurrent server-initiated calls can exhaust the pool. Prefer browser-initiated use where possible, and keep the timeout sane.
 * **One model at a time.** The worker serves the single model selected in settings. Changing the model while a worker tab is open requires reloading that tab to apply.
-* **WebGPU + a secure context are required.** The browser must support WebGPU (recent Chrome is the most reliable) and the site must be served over HTTPS or `localhost`; plain-HTTP custom domains are not a secure context and the browser disables WebGPU there.
+* **A secure context is required.** The site must be served over HTTPS or `localhost`; browsers disable WebGPU and the Prompt API on plain-HTTP custom domains.
+* **WebLLM models need WebGPU.** Recent Chrome is the most reliable. The browser's built-in model does not need WebGPU, but only works in desktop Chrome, or in Edge with the Prompt API flag on.
 
 = Browser built-in model =
 
