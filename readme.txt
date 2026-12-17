@@ -30,8 +30,13 @@ These are inherent to running a model in the browser; read them before relying o
 * **One model at a time.** The worker serves the single model selected in settings. Changing the model while a worker tab is open requires reloading that tab to apply.
 * **WebGPU + a secure context are required.** The browser must support WebGPU (recent Chrome is the most reliable) and the site must be served over HTTPS or `localhost`; plain-HTTP custom domains are not a secure context and the browser disables WebGPU there.
 
+= Browser built-in model =
+
+Pick "Browser built-in model" in the model list to run jobs on the model that ships with the browser (Gemini Nano in desktop Chrome, Aion Instruct in Edge with the Prompt API flag on) instead of a WebLLM model. It needs no WebGPU and nothing is downloaded from WebLLM. If the browser has not downloaded its model yet, use the Download button on the settings page.
+
 == Filters ==
 
+* `ai_provider_webllm_available` — whether the provider counts as configured. Default: true only while a ready worker has the selected model loaded.
 * `ai_provider_webllm_timeout` — seconds PHP waits for a worker result. Default 120.
 * `ai_provider_webllm_worker_capability` — capability required to operate the worker. Default `manage_options`.
 

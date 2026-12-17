@@ -108,6 +108,31 @@ class Test_Bridge extends WP_UnitTestCase
         $this->assertFalse(WebLlmBridge::workerAvailable());
     }
 
+    public function test_heartbeat_from_another_request_is_seen_after_a_cached_read(): void
+    {
+        global $wpdb;
+
+        delete_option('ai_provider_webllm_worker');
+
+        // Prime the options cache (including the "notoptions" miss), as the
+        // first check inside WebLlmBridge::run() would.
+        $this->assertFalse(get_option('ai_provider_webllm_worker'));
+        $this->assertFalse(WebLlmBridge::workerAvailable(self::MODEL));
+
+        // The worker's heartbeat arrives in a different request, so it reaches
+        // the database without touching this request's cache.
+        $wpdb->insert(
+            $wpdb->options,
+            [
+                'option_name'  => 'ai_provider_webllm_worker',
+                'option_value' => maybe_serialize(['t' => time(), 'ready' => true, 'model' => self::MODEL]),
+                'autoload'     => 'off',
+            ]
+        );
+
+        $this->assertTrue(WebLlmBridge::workerAvailable(self::MODEL));
+    }
+
     public function test_run_requires_a_model(): void
     {
         $this->expectException(RuntimeException::class);

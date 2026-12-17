@@ -40,6 +40,31 @@ class ModelCatalog
     public const DEFAULT_MODEL = 'Qwen3.5-4B-q4f16_1-MLC';
 
     /**
+     * Model ID for the browser's own built-in model.
+     *
+     * Selecting it runs jobs on the Prompt API (`LanguageModel`: Gemini Nano in
+     * Chrome, Aion Instruct in Edge) instead of a WebLLM model.
+     *
+     * @since 0.2.0
+     *
+     * @var string
+     */
+    public const BUILTIN_MODEL = 'browser-builtin';
+
+    /**
+     * Whether a model ID is the browser's built-in model.
+     *
+     * @since 0.2.0
+     *
+     * @param string $modelId The model ID.
+     * @return bool True for the built-in model.
+     */
+    public static function isBuiltin(string $modelId): bool
+    {
+        return self::BUILTIN_MODEL === $modelId;
+    }
+
+    /**
      * Returns the user-selected model ID, or the default when unset.
      *
      * @since 0.2.0

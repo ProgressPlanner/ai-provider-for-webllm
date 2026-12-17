@@ -51,6 +51,18 @@ WebLLM is a **client-side** provider, which makes it different from cloud provid
 - Actual inference runs in the browser through WebLLM's WebGPU runtime (see `assets/js`).
 - The provider declares an `api_key` auth method only because core's Connectors screen surfaces credential-based connectors. The key is hardcoded to a sentinel (`not-needed`), so users are never asked for one.
 
+### The browser's built-in model
+
+Instead of a WebLLM model you can pick **Browser built-in model** at the top of the model list. Jobs then run on the language model that ships with the browser, through the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (`LanguageModel`): Gemini Nano in desktop Chrome, and Aion Instruct in Edge (a developer preview behind a flag). It needs no WebGPU and nothing is downloaded from WebLLM's CDN; the browser manages the model. If the browser has not downloaded it yet, the settings page shows a **Download** button (the Prompt API only starts a download from a click).
+
+The Prompt API is more limited than WebLLM's OpenAI-compatible API, so the engine fills the gaps:
+
+- `max_tokens` and stop sequences are enforced by streaming the reply and cutting it off (token counts are estimated at about four characters per token).
+- `temperature` is mapped to the closest `samplingMode`, because web pages cannot set it directly. `top_p` is not supported.
+- JSON output uses the Prompt API's `responseConstraint` with your schema.
+
+Safari and Firefox do not offer a built-in model to web pages.
+
 <details>
 <summary><strong>Optional: server-side generation via the browser bridge</strong></summary>
 
@@ -60,7 +72,7 @@ PHP cannot push work to a browser, so the plugin ships an opt-in bridge for PHP-
 2. Keep a wp-admin tab open. It downloads the selected model (once, then cached) and polls for jobs.
 3. When PHP requests a generation, the job is queued in a database table; the worker tab claims it, runs the model, and posts the result back over REST.
 
-This only works while a worker tab with the model loaded is connected. There is **no headless path** — cron and WP-CLI have no browser, so server-initiated generation fails loudly when no worker is available. PHP also blocks while waiting for the browser to answer (up to the timeout), so prefer browser-initiated use where you can.
+This only works while a worker tab with the model loaded is connected. The provider reports itself as configured only while such a worker has checked in recently, so without one the AI Client falls back to another configured provider instead of choosing WebLLM. There is **no headless path**: cron and WP-CLI have no browser, so when WebLLM is the only provider, server-initiated generation fails loudly if no worker is available. PHP also blocks while waiting for the browser to answer (up to the timeout), so prefer browser-initiated use where you can.
 
 Two filters tune the bridge:
 
@@ -68,11 +80,29 @@ Two filters tune the bridge:
 // Capability required to operate the worker. Default: manage_options.
 add_filter( 'ai_provider_webllm_worker_capability', fn() => 'edit_posts' );
 
+// Force the provider on or off. Default: true only while a ready worker is connected.
+add_filter( 'ai_provider_webllm_available', '__return_false' );
+
 // Seconds PHP waits for a worker result before timing out. Default: 120.
 add_filter( 'ai_provider_webllm_timeout', fn() => 60 );
 ```
 
 </details>
+
+## Running in WordPress Playground
+
+In [WordPress Playground](https://wordpress.org/playground/), PHP runs in the browser, so it can hand a job to JavaScript directly: php-wasm's `post_message_to_js()` sends a message and waits for the reply. The plugin uses this whenever a page that embeds Playground answers its messages, with no worker tab, jobs table or polling.
+
+`playground/index.html` is such a page. It boots Playground, installs the plugin, and runs the model itself: the browser's built-in model, or a WebLLM model over WebGPU. It has to be the host page that runs the model, because PHP runs in a Web Worker and, on playground.wordpress.net, WordPress's pages load from a separate origin that the Prompt API is not delegated to.
+
+Serve the repository root over HTTP (localhost works) and open the page:
+
+```bash
+python3 -m http.server 8765
+# http://localhost:8765/playground/index.html
+```
+
+URL parameters: `model` (default `browser-builtin`), `plugin-zip` (a zip to install, fetched by the page), or `repo` and `ref` (a git repository and branch to install from; default this repository's `main`). The **Run through PHP** button sends a prompt through `wp_ai_client_prompt()` in Playground's PHP, which calls back into the page.
 
 ## Contributing
 
