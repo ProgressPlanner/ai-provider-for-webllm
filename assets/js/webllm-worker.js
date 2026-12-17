@@ -8,6 +8,9 @@
  * while it is busy running an inference (and therefore not polling). This is what
  * makes PHP-initiated generation work.
  *
+ * When the selected model is the browser's built-in one, the jobs run on
+ * `window.aiProviderWebllmBuiltin` (see builtin-engine.js) instead of WebLLM.
+ *
  * Config is provided by wp_localize_script as `window.aiProviderWebllmWorker`.
  */
 /* global Worker */
@@ -24,18 +27,21 @@
 		return;
 	}
 
-	// WebGPU requires a secure context (HTTPS or localhost).
+	const builtin = window.aiProviderWebllmBuiltin;
+	const useBuiltin = !! builtin && cfg.model === builtin.MODEL_ID;
+
+	// WebGPU and the Prompt API both require a secure context (HTTPS or localhost).
 	if ( ! window.isSecureContext ) {
 		setStatus(
 			__(
-				'unavailable — needs a secure context (HTTPS or localhost) so the browser enables WebGPU',
+				'unavailable — needs a secure context (HTTPS or localhost)',
 				'ai-provider-for-webllm'
 			)
 		);
 		return;
 	}
 
-	if ( ! ( 'gpu' in navigator ) ) {
+	if ( ! useBuiltin && ! ( 'gpu' in navigator ) ) {
 		setStatus(
 			__(
 				'unavailable — WebGPU is not available in this browser',
@@ -50,7 +56,7 @@
 		'X-WP-Nonce': cfg.nonce,
 	};
 
-	main().catch( ( error ) =>
+	( useBuiltin ? mainBuiltin() : main() ).catch( ( error ) =>
 		setStatus(
 			sprintf(
 				/* translators: %s: WebLLM worker error message. */
@@ -59,6 +65,46 @@
 			)
 		)
 	);
+
+	// The browser's own model: nothing to load, but it may still need downloading.
+	async function mainBuiltin() {
+		let state = await builtin.availability();
+
+		while ( state === 'downloading' ) {
+			setStatus(
+				__(
+					'the browser is downloading its built-in model…',
+					'ai-provider-for-webllm'
+				)
+			);
+			await sleep( 10000 );
+			state = await builtin.availability();
+		}
+
+		if ( state === 'downloadable' ) {
+			setStatus(
+				__(
+					'the built-in model needs downloading — use the Download button on Settings → WebLLM',
+					'ai-provider-for-webllm'
+				)
+			);
+			return;
+		}
+
+		if ( state !== 'available' ) {
+			setStatus(
+				__(
+					'unavailable — this browser has no built-in model (Prompt API)',
+					'ai-provider-for-webllm'
+				)
+			);
+			return;
+		}
+
+		setStatus( __( 'ready (built-in model)', 'ai-provider-for-webllm' ) );
+		startHeartbeat();
+		await pollLoop( builtin.engine );
+	}
 
 	async function main() {
 		// eslint-disable-next-line import/no-unresolved
