@@ -1,5 +1,5 @@
 === AI Provider for WebLLM ===
-Contributors: jdevalk
+Contributors: jdevalk, aristath
 Tags: ai, webllm, webgpu, ai-client, llm
 Requires at least: 7.0
 Tested up to: 7.2
