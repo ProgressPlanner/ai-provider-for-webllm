@@ -5,7 +5,7 @@
   "description": "Registers an in-browser WebLLM model as a client-side AI Provider for the WordPress AI Client.",
   "license": "GPL-2.0-or-later",
   "scripts": {
-    "lint:js": "wp-scripts lint-js assets/js",
+    "lint:js": "wp-scripts lint-js assets/js playground",
     "lint:css": "wp-scripts lint-style \"assets/css/**/*.css\""
   },
   "devDependencies": {
